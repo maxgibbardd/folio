@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Folio stats</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:'Instrument Serif';src:url(/fonts/instrument-serif-latin-400-normal.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Inter';src:url(/fonts/inter-latin-wght-normal.woff2) format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:#FAF8F4;color:#17171B;font-family:Inter,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:960px;margin:0 auto;padding:48px 24px 80px}
+a{color:#2F5BD3}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+h1{margin:0;font-size:clamp(40px,6vw,60px);line-height:1;letter-spacing:-.02em}
+.sub{margin:12px 0 0;color:#5F5E5A;font-size:15px}
+.grid{margin-top:36px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.card{background:#fff;border:1px solid #E8E4DB;border-radius:16px;padding:22px}
+.card.big{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.label{font-size:13px;font-weight:600;color:#5F5E5A}
+.num{margin-top:8px;font-size:44px;line-height:1;font-variant-numeric:tabular-nums}
+.card.big .num{font-size:84px;color:#2F5BD3}
+.bar{margin-top:14px;height:6px;border-radius:3px;background:#EFECE5;overflow:hidden}
+.bar span{display:block;height:100%;background:#2F5BD3;border-radius:3px;width:0;transition:width .6s ease}
+.share{margin-top:8px;font-size:13px;color:#6B6A64}
+h2{margin:48px 0 0;font-size:20px;font-weight:650}
+table{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px;background:#fff;border:1px solid #E8E4DB;border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid #EFECE5}
+th{font-weight:600;color:#5F5E5A;background:#FBFAF7}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.links{margin-top:14px;display:grid;gap:10px}
+.links a{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid #E8E4DB;border-radius:12px;padding:16px 18px;text-decoration:none;color:#17171B}
+.links a:hover{border-color:#C9C5BB}
+.links small{color:#6B6A64}
+.note{margin-top:14px;font-size:13px;line-height:1.6;color:#6B6A64}
+.err{color:#B42318}
+button{font:inherit;font-size:13px;font-weight:600;border:1px solid #D9D5CC;background:#fff;border-radius:999px;padding:8px 14px;cursor:pointer;min-height:40px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+    <div>
+      <h1 class="serif">Folio stats</h1>
+      <p class="sub" id="updated">Loading download counts from GitHub...</p>
+    </div>
+    <button type="button" id="refresh">Refresh</button>
+  </div>
+
+  <div class="grid">
+    <div class="card big">
+      <div><div class="label">Total downloads, all versions</div><div class="num serif" id="total">–</div></div>
+      <div class="share" id="latestNote"></div>
+    </div>
+    <div class="card"><div class="label">Mac, Apple silicon</div><div class="num" id="n-mac-arm">–</div><div class="bar"><span id="b-mac-arm"></span></div><div class="share" id="s-mac-arm"></div></div>
+    <div class="card"><div class="label">Mac, Intel</div><div class="num" id="n-mac-intel">–</div><div class="bar"><span id="b-mac-intel"></span></div><div class="share" id="s-mac-intel"></div></div>
+    <div class="card"><div class="label">Windows</div><div class="num" id="n-win">–</div><div class="bar"><span id="b-win"></span></div><div class="share" id="s-win"></div></div>
+    <div class="card"><div class="label">Linux</div><div class="num" id="n-linux">–</div><div class="bar"><span id="b-linux"></span></div><div class="share" id="s-linux"></div></div>
+  </div>
+  <p class="note">Mac counts include installs through the Terminal command, since it downloads the same file. GitHub updates these numbers with a short delay.</p>
+
+  <h2>By release</h2>
+  <table>
+    <thead><tr><th>Release</th><th>Published</th><th style="text-align:right">Downloads</th></tr></thead>
+    <tbody id="releases"><tr><td colspan="3">Loading...</td></tr></tbody>
+  </table>
+
+  <h2>Website visitors</h2>
+  <div class="links">
+    <a href="https://vercel.com/maxs-projects-d237e724/folio/analytics"><span><b>Vercel Web Analytics</b><br><small>Visitors, page views, countries, devices and where people came from</small></span><span aria-hidden="true">→</span></a>
+    <a href="https://github.com/maxgibbardd/folio/graphs/traffic"><span><b>GitHub traffic</b><br><small>Views of the repo and release pages over the last 14 days</small></span><span aria-hidden="true">→</span></a>
+  </div>
+  <p class="note">Both dashboards need you to be signed in. Visitor analytics are anonymous and cookie-free. The Folio app itself never reports anything, so downloads are the measure of app usage.</p>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const KEYS = { 'mac-arm': /Mac-Apple-Silicon/i, 'mac-intel': /Mac-Intel/i, win: /Windows/i, linux: /Linux/i };
+  const fmt = (n) => n.toLocaleString();
+
+  async function load() {
+    $('updated').textContent = 'Loading download counts from GitHub...';
+    $('updated').classList.remove('err');
+    try {
+      const res = await fetch('https://api.github.com/repos/maxgibbardd/folio/releases?per_page=100', { headers: { Accept: 'application/vnd.github+json' } });
+      if (!res.ok) throw new Error('GitHub answered ' + res.status + (res.status === 403 ? ' (rate limit, try again in a few minutes)' : ''));
+      const releases = await res.json();
+      const by = { 'mac-arm': 0, 'mac-intel': 0, win: 0, linux: 0 };
+      let total = 0;
+      const rows = [];
+      for (const r of releases) {
+        if (r.draft) continue;
+        let rt = 0;
+        for (const a of r.assets || []) {
+          rt += a.download_count;
+          for (const [k, re] of Object.entries(KEYS)) if (re.test(a.name)) by[k] += a.download_count;
+        }
+        total += rt;
+        rows.push(`<tr><td><a href="${r.html_url}">${r.name || r.tag_name}</a></td><td>${new Date(r.published_at || r.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}</td><td class="n">${fmt(rt)}</td></tr>`);
+      }
+      $('total').textContent = fmt(total);
+      const max = Math.max(1, ...Object.values(by));
+      for (const k of Object.keys(by)) {
+        $('n-' + k).textContent = fmt(by[k]);
+        $('b-' + k).style.width = (by[k] / max * 100) + '%';
+        $('s-' + k).textContent = total ? Math.round(by[k] / total * 100) + '% of downloads' : 'No downloads yet';
+      }
+      $('releases').innerHTML = rows.join('') || '<tr><td colspan="3">No releases yet.</td></tr>';
+      const latest = releases.find((r) => !r.draft);
+      $('latestNote').textContent = latest ? 'Latest: ' + (latest.name || latest.tag_name) : '';
+      $('updated').textContent = 'Updated ' + new Date().toLocaleString();
+    } catch (e) {
+      $('updated').textContent = 'Couldn’t load counts: ' + e.message;
+      $('updated').classList.add('err');
+    }
+  }
+  $('refresh').addEventListener('click', load);
+  load();
+})();
+</script>
+</body>
+</html>
