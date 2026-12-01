@@ -25,6 +25,7 @@
 
 :root{--paper:#FAF8F4;--ink:#17171B;--ink2:#3E3D3A;--body:#4A4944;--muted:#5F5E5A;--faint:#6B6A64;--line:#E6E2DA;--line2:#D9D5CC;--accent:#2F5BD3;--accent-d:#1E3FA0;--accent-soft:#E8EDFB;--night:#131417;--night-ink:#ECEBE7;--night-muted:#B4B3AE;--sky:#8FB0FF}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{scroll-behavior:smooth;scroll-padding-top:72px}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:var(--accent)}a:hover{color:var(--accent-d)}
@@ -165,9 +166,28 @@ td:first-child{color:var(--ink2)}td:nth-child(2){font-weight:600}td:nth-child(3)
 @media (max-width:560px){.dlbtn{width:100%;max-width:340px}.dlbtns{flex-direction:column;align-items:center}}
 .install{margin:44px auto 0;max-width:760px;text-align:left;background:#1F2024;border:1px solid #33353B;border-radius:16px;padding:22px 22px 18px}
 .cmd{margin-top:14px;display:flex;align-items:center;gap:10px;background:var(--night);border:1px solid #2C2E34;border-radius:10px;padding:8px 8px 8px 16px}
-.cmd code{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;color:#D6D5D0;padding:8px 0}
+.cmd code{flex:1;min-width:0;white-space:pre-wrap;word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;color:#D6D5D0;padding:8px 0}
 .copy{flex:none;border:0;font-size:13.5px;font-weight:600;padding:0 16px;min-height:44px;border-radius:8px;background:#F4F3EF;color:var(--ink)}
 .copy.ok{background:#1E7F55;color:#fff}
+/* download tabs */
+.ostabs{margin:36px auto 0;display:inline-flex;gap:4px;padding:4px;background:#26272C;border-radius:999px}
+.ostabs button{border:0;cursor:pointer;font-size:15px;font-weight:600;padding:10px 22px;border-radius:999px;min-height:44px;background:transparent;color:#B4B3AE}
+.ostabs button[aria-selected=true]{background:#F4F3EF;color:var(--ink)}
+.ospanel{margin:22px auto 0;max-width:760px;text-align:left;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.opt{min-width:0;background:#1F2024;border:1px solid #33353B;border-radius:16px;padding:22px 24px}
+.opt.rec{border-color:#4A5A86}
+.opthead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.opt h3{margin:0;font-size:17px;font-weight:650;color:#F4F3EF}
+.tag{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#10131C;background:var(--sky);padding:4px 8px;border-radius:999px}
+.steps{margin:16px 0 0;padding:0;list-style:none;counter-reset:s;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.steps li{min-width:0;counter-increment:s;position:relative;padding-left:38px;font-size:15px;line-height:1.6;color:#D6D5D0}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:#2C2E36;color:#F4F3EF;font-size:13px;font-weight:650;display:flex;align-items:center;justify-content:center}
+.steps b{color:#F4F3EF;font-weight:600}
+.steps .cmd{margin-top:10px}
+kbd{font-family:inherit;font-size:12.5px;padding:1px 7px;border-radius:6px;border:1px solid #44464E;border-bottom-width:2px;background:#26272C;color:#F4F3EF}
+code.inline{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;background:#131417;border:1px solid #2C2E34;padding:2px 7px;border-radius:6px;color:#D6D5D0}
+.fine{margin:12px 0 0;font-size:13px;line-height:1.6;color:#A3A29D}
+.fine a{color:var(--sky)}
 .notes{margin:14px auto 0;max-width:760px;text-align:left;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
 .notes div{border:1px solid #2C2E34;border-radius:14px;padding:18px 20px;font-size:14px;line-height:1.6;color:var(--night-muted)}
 .notes b{color:#F4F3EF;font-weight:600}
@@ -407,28 +427,77 @@ footer a{color:var(--faint)}
   <div class="dl">
     <img src="/assets/icon.png" alt="Folio app icon" width="88" height="88">
     <h2 class="serif" style="margin:22px auto 0;max-width:760px;font-size:clamp(44px,6vw,80px);line-height:1;letter-spacing:-.02em">Make room <em style="color:var(--sky)">to write.</em></h2>
-    <p style="margin:20px auto 0;max-width:540px;font-size:18px;line-height:1.6;color:var(--night-muted)">Free for Mac and Windows. Download it, open it, and the page is waiting.</p>
-    <div class="dlbtns">
-      <a class="dlbtn main btn" id="dlMacArm" href="https://github.com/maxgibbardd/folio/releases/latest/download/Folio-Mac-Apple-Silicon.zip"><b>Download for Mac</b><small>Apple silicon (M1 and newer)</small></a>
-      <a class="dlbtn btn" id="dlMacIntel" href="https://github.com/maxgibbardd/folio/releases/latest/download/Folio-Mac-Intel.zip"><b>Download for Mac</b><small>Intel</small></a>
-      <a class="dlbtn btn" id="dlWin" href="https://github.com/maxgibbardd/folio/releases/latest/download/Folio-Windows.zip"><b>Download for Windows</b><small>Windows 10 and 11, 64-bit</small></a>
+    <p style="margin:20px auto 0;max-width:540px;font-size:18px;line-height:1.6;color:var(--night-muted)">Free for Mac, Windows and Linux. Pick your computer and follow two or three steps.</p>
+
+    <div class="ostabs" role="tablist" aria-label="Choose your computer">
+      <button type="button" role="tab" id="tab-mac" aria-controls="panel-mac" aria-selected="true">Mac</button>
+      <button type="button" role="tab" id="tab-win" aria-controls="panel-win" aria-selected="false" tabindex="-1">Windows</button>
+      <button type="button" role="tab" id="tab-linux" aria-controls="panel-linux" aria-selected="false" tabindex="-1">Linux</button>
     </div>
-    <div class="install">
-      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap">
-        <span style="font-weight:650;font-size:16px;color:#F4F3EF">The fastest way on a Mac</span>
-        <span style="font-size:13px;color:#A3A29D">Paste into Terminal. No security prompts.</span>
+
+    <!-- MAC -->
+    <div class="ospanel" id="panel-mac" role="tabpanel" aria-labelledby="tab-mac">
+      <div class="opt rec">
+        <div class="opthead"><span class="tag">Easiest</span><h3>Install with one line</h3></div>
+        <ol class="steps">
+          <li>Open <b>Terminal</b>: press <kbd>⌘</kbd> <kbd>Space</kbd>, type <b>Terminal</b>, press <kbd>Return</kbd>.</li>
+          <li>Copy this line, paste it into Terminal and press <kbd>Return</kbd>:
+            <div class="cmd">
+              <code id="installCmd">curl -fsSL https://raw.githubusercontent.com/maxgibbardd/folio/main/install.sh | bash</code>
+              <button type="button" class="copy btn" id="copyBtn">Copy</button>
+            </div>
+          </li>
+          <li>That's it. Folio installs into Applications and opens. No security prompts.</li>
+        </ol>
+        <p class="fine">It picks the right version for your Mac automatically. <a href="https://github.com/maxgibbardd/folio/blob/main/install.sh">Read the script</a> first if you like.</p>
       </div>
-      <div class="cmd">
-        <code id="installCmd">curl -fsSL https://raw.githubusercontent.com/maxgibbardd/folio/main/install.sh | bash</code>
-        <button type="button" class="copy btn" id="copyBtn">Copy</button>
+
+      <div class="opt">
+        <div class="opthead"><h3>Or download it the usual way</h3></div>
+        <div class="dlbtns" style="margin-top:14px;justify-content:flex-start">
+          <a class="dlbtn main btn" href="https://github.com/maxgibbardd/folio/releases/latest/download/Folio-Mac-Apple-Silicon.zip"><b>Download for Apple silicon</b><small>M1, M2, M3, M4 and newer</small></a>
+          <a class="dlbtn btn" href="https://github.com/maxgibbardd/folio/releases/latest/download/Folio-Mac-Intel.zip"><b>Download for Intel</b><small>Older Macs</small></a>
+        </div>
+        <p class="fine" style="margin-top:10px">Not sure which? Apple menu &gt; About This Mac. "Chip: Apple M..." means Apple silicon. "Processor: Intel" means Intel.</p>
+        <ol class="steps">
+          <li>Open the downloaded zip and drag <b>Folio</b> into your <b>Applications</b> folder.</li>
+          <li>Open Folio. macOS will say it can't verify the app. Click <b>Done</b>.</li>
+          <li>Open <b>System Settings</b> &gt; <b>Privacy &amp; Security</b>, scroll down, click <b>Open Anyway</b> and confirm with your password.</li>
+        </ol>
+        <p class="fine">You only do this once. macOS asks because Folio isn't signed with a paid Apple developer certificate yet, not because anything is wrong with it.</p>
       </div>
-      <p style="margin:12px 0 0;font-size:13px;line-height:1.55;color:#A3A29D">It downloads the right version for your Mac, puts Folio in Applications and opens it. <a href="https://github.com/maxgibbardd/folio/blob/main/install.sh" style="color:var(--sky)">Read the script</a> first if you like.</p>
     </div>
-    <div class="notes">
-      <div><b>Downloaded the zip on a Mac?</b> Folio isn't signed by Apple yet, so macOS asks first. Move Folio to Applications, open it once, then go to System Settings, Privacy and Security, and click Open Anyway.</div>
-      <div><b>First launch on Windows.</b> Unzip the folder and open Folio.exe. If Windows shows a blue warning, click More info, then Run anyway.</div>
+
+    <!-- WINDOWS -->
+    <div class="ospanel" id="panel-win" role="tabpanel" aria-labelledby="tab-win" hidden>
+      <div class="opt rec">
+        <div class="dlbtns" style="margin-top:0;justify-content:flex-start">
+          <a class="dlbtn main btn" href="https://github.com/maxgibbardd/folio/releases/latest/download/Folio-Windows.zip"><b>Download for Windows</b><small>Windows 10 and 11, 64-bit</small></a>
+        </div>
+        <ol class="steps">
+          <li>Right-click <b>Folio-Windows.zip</b> in your Downloads and choose <b>Extract All</b>. Pick somewhere to keep it, like your Documents folder.</li>
+          <li>Open the <b>Folio</b> folder and double-click <b>Folio.exe</b>.</li>
+          <li>If a blue "Windows protected your PC" box appears, click <b>More info</b>, then <b>Run anyway</b>. You only see this the first time.</li>
+          <li>Right-click Folio in the taskbar and choose <b>Pin to taskbar</b> so it's always one click away.</li>
+        </ol>
+        <p class="fine">Windows shows that box for new apps that aren't signed with a paid certificate yet. It doesn't mean anything is wrong with Folio.</p>
+      </div>
     </div>
-    <p style="margin:28px 0 0;font-size:14px;color:#A3A29D">Linux build and source code on <a href="https://github.com/maxgibbardd/folio" style="color:var(--sky)">GitHub</a>.</p>
+
+    <!-- LINUX -->
+    <div class="ospanel" id="panel-linux" role="tabpanel" aria-labelledby="tab-linux" hidden>
+      <div class="opt rec">
+        <div class="dlbtns" style="margin-top:0;justify-content:flex-start">
+          <a class="dlbtn main btn" href="https://github.com/maxgibbardd/folio/releases/latest/download/Folio-Linux-x64.tar.gz"><b>Download for Linux</b><small>x64, .tar.gz</small></a>
+        </div>
+        <ol class="steps">
+          <li>Extract it: <code class="inline">tar xzf Folio-Linux-x64.tar.gz</code></li>
+          <li>Run it: <code class="inline">./Folio/folio</code></li>
+        </ol>
+      </div>
+    </div>
+
+    <p style="margin:30px 0 0;font-size:14px;color:#A3A29D">Version 1.0 · <a href="https://github.com/maxgibbardd/folio/releases/latest" style="color:var(--sky)">All downloads and release notes</a> · <a href="https://github.com/maxgibbardd/folio" style="color:var(--sky)">Source code</a></p>
   </div>
 </section>
 </main>
@@ -447,16 +516,32 @@ footer a{color:var(--faint)}
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const REL = 'https://github.com/maxgibbardd/folio/releases/latest/download/';
 
-  // Hero button points at the right download for this computer.
-  const ua = (navigator.userAgent || '') + ' ' + (navigator.platform || '');
-  if (/Win/i.test(ua)) {
-    $('heroDl').href = REL + 'Folio-Windows.zip';
-    $('heroDlLabel').textContent = 'Download for Windows';
-  } else if (/Mac/i.test(ua) && !/iPhone|iPad/i.test(ua)) {
-    $('heroDl').href = REL + 'Folio-Mac-Apple-Silicon.zip';
-  }
+  // Pick the right download tab for this computer; the hero button opens it.
+  const plat = ((navigator.userAgentData && navigator.userAgentData.platform) || '') + ' ' + (navigator.userAgent || '');
+  const os = /Windows/i.test(plat) ? 'win' : /Mac|iPhone|iPad/i.test(plat) ? 'mac' : (/Linux|X11|CrOS/i.test(plat) && !/Android/i.test(plat)) ? 'linux' : 'mac';
+  const tabs = ['mac', 'win', 'linux'];
+  const showTab = (id, focus) => {
+    tabs.forEach((t) => {
+      const on = t === id;
+      $('tab-' + t).setAttribute('aria-selected', String(on));
+      $('tab-' + t).tabIndex = on ? 0 : -1;
+      $('panel-' + t).hidden = !on;
+    });
+    if (focus) $('tab-' + id).focus();
+  };
+  tabs.forEach((t, i) => {
+    $('tab-' + t).addEventListener('click', () => showTab(t));
+    $('tab-' + t).addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        showTab(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length], true);
+      }
+    });
+  });
+  showTab(os);
+  $('heroDlLabel').textContent = { mac: 'Download for Mac', win: 'Download for Windows', linux: 'Download for Linux' }[os];
+  $('heroDl').addEventListener('click', () => showTab(os));
 
   // Screenshot tabs.
   const captions = {
