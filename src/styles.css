@@ -137,6 +137,13 @@ body:not(.platform-darwin) #toolbarWrap { padding-top: 8px; }
 #styleBtn { width: 118px; }
 #fontBtn { width: 132px; }
 #fontBtn span, #styleBtn span { overflow: hidden; text-overflow: ellipsis; }
+/* Tighten up so every button fits at the default window size. */
+@media (max-width: 1290px) {
+  #toolbar { gap: 1px; }
+  .tb-sep { margin: 0 2px; }
+  #styleBtn { width: 108px; }
+  #fontBtn { width: 118px; }
+}
 
 .size-ctl { display: inline-flex; align-items: center; flex: none; }
 .size-ctl input {
@@ -368,6 +375,7 @@ button:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); out
 .ProseMirror h2 { font-size: 16pt; font-weight: 600; margin: 18pt 0 6pt; }
 .ProseMirror h3 { font-size: 14pt; font-weight: 600; margin: 16pt 0 4pt; color: var(--ink-soft); }
 .ProseMirror h4 { font-size: 12pt; font-weight: 650; margin: 14pt 0 4pt; color: var(--ink-soft); }
+.ProseMirror sup, .ProseMirror sub { line-height: 0; } /* keep line spacing even */
 .ProseMirror a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; cursor: text; }
 .ProseMirror blockquote { margin: 8pt 0 8pt 0; padding: 2pt 0 2pt 14pt; border-left: 3px solid var(--line); color: var(--ink-soft); }
 .ProseMirror code { font-family: 'JetBrains Mono Variable', ui-monospace, Menlo, Consolas, monospace; font-size: .88em; background: var(--hover); padding: 1px 4px; border-radius: 4px; }
@@ -456,6 +464,11 @@ button:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); out
 .ProseMirror-gapcursor { display: none; pointer-events: none; position: absolute; }
 .ProseMirror-gapcursor:after { content: ''; display: block; position: absolute; top: -2px; width: 20px; border-top: 1px solid var(--ink); animation: gapblink 1.1s steps(2, start) infinite; }
 .ProseMirror-focused .ProseMirror-gapcursor { display: block; }
+/* Cursor drawn while superscript or subscript has been switched but nothing is typed yet. */
+.ProseMirror.has-script-caret { caret-color: transparent; }
+.script-caret { display: none; position: relative; width: 0; height: 0; }
+.ProseMirror-focused .script-caret { display: inline-block; }
+.script-caret::after { content: ''; position: absolute; left: 0; top: -.92em; width: 1px; height: 1.12em; background: var(--ink); animation: gapblink 1.06s steps(2, start) infinite; }
 @keyframes gapblink { to { visibility: hidden; } }
 
 /* ======================================================================

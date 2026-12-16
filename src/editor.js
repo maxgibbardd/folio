@@ -32,6 +32,8 @@ const ICONS = {
   italic: '<path d="M19 4h-9M14 20H5M15 4 9 20"/>',
   underline: '<path d="M6 4v6a6 6 0 0 0 12 0V4"/><path d="M4 20h16"/>',
   strike: '<path d="M16 4H9a3 3 0 0 0-2.83 4"/><path d="M14 12a4 4 0 0 1 0 8H6"/><path d="M4 12h16"/>',
+  superscript: '<path d="m4 19 8-11"/><path d="m12 19-8-11"/><path d="M20 12h-4c0-1.5.44-2 1.5-2.5S20 8.33 20 7c0-.47-.17-.93-.48-1.29a2.1 2.1 0 0 0-2.62-.44c-.42.24-.74.62-.9 1.07"/>',
+  subscript: '<path d="m4 16 8-11"/><path d="m12 16-8-11"/><path d="M20 20h-4c0-1.5.44-2 1.5-2.5S20 16.33 20 15c0-.47-.17-.93-.48-1.29a2.1 2.1 0 0 0-2.62-.44c-.42.24-.74.62-.9 1.07"/>',
   textColor: '<path d="m6 17 6-13 6 13"/><path d="M8.5 12h7"/>',
   highlight: '<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',
   link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
@@ -266,6 +268,34 @@ function withoutFontSize(mark) {
   return Object.values(attrs).some(Boolean) ? mark.type.create(attrs) : null;
 }
 
+// Move the cursor up or down as soon as superscript or subscript is switched. The browser can only
+// place its cursor by the text already there, so until something is typed we draw our own.
+const scriptOf = (marks) => marks.find((m) => m.type.name === 'superscript' || m.type.name === 'subscript')?.type;
+const scriptCaretShown = ({ selection, storedMarks }) => selection.empty && selection.$from.parent.isTextblock
+  && !!storedMarks && scriptOf(storedMarks) !== scriptOf(selection.$from.marks());
+const ScriptCaret = Extension.create({
+  name: 'scriptCaret',
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: new PluginKey('scriptCaret'),
+        props: {
+          attributes: (state) => (scriptCaretShown(state) ? { class: 'has-script-caret' } : null),
+          decorations(state) {
+            if (!scriptCaretShown(state)) return null;
+            const caret = () => {
+              const el = document.createElement('span');
+              el.className = 'script-caret';
+              return el;
+            };
+            return DecorationSet.create(state.doc, [Decoration.widget(state.selection.from, caret, { marks: state.storedMarks, side: 1 })]);
+          },
+        },
+      }),
+    ];
+  },
+});
+
 // Find & replace with highlighted matches.
 const findKey = new PluginKey('findReplace');
 const find = { term: '', caseSensitive: false, results: [], index: 0 };
@@ -361,8 +391,9 @@ const editor = new Editor({
     TableKit.configure({ table: { resizable: true, cellMinWidth: 40 } }),
     TaskList,
     TaskItem.configure({ nested: true }),
-    Subscript,
-    Superscript,
+    Subscript.extend({ addKeyboardShortcuts() { return { 'Mod-,': () => toggleScript('subscript') }; } }),
+    Superscript.extend({ addKeyboardShortcuts() { return { 'Mod-.': () => toggleScript('superscript') }; } }),
+    ScriptCaret,
     CharacterCount,
     Placeholder.configure({ placeholder: 'Start writing…' }),
     BlockAttributes,
@@ -550,6 +581,13 @@ function clearFormatting() {
   if (empty && !$from.parent.content.size) editor.view.dispatch(editor.state.tr.setStoredMarks([]));
 }
 
+// Superscript and subscript never combine: from either one, both commands go back to normal text.
+function toggleScript(name) {
+  const raised = editor.isActive('superscript') || editor.isActive('subscript');
+  const c = editor.chain().focus().unsetSuperscript().unsetSubscript();
+  return (raised ? c : c.setMark(name)).run();
+}
+
 const COMMANDS = {
   undo: () => editor.chain().focus().undo().run(),
   redo: () => editor.chain().focus().redo().run(),
@@ -557,8 +595,8 @@ const COMMANDS = {
   italic: () => editor.chain().focus().toggleItalic().run(),
   underline: () => editor.chain().focus().toggleUnderline().run(),
   strike: () => editor.chain().focus().toggleStrike().run(),
-  superscript: () => editor.chain().focus().unsetSubscript().toggleSuperscript().run(),
-  subscript: () => editor.chain().focus().unsetSuperscript().toggleSubscript().run(),
+  superscript: () => toggleScript('superscript'),
+  subscript: () => toggleScript('subscript'),
   style: (k) => setStyle(k),
   align: (a) => editor.chain().focus().setTextAlign(a).run(),
   lineHeight: (v) => updateBlocks(() => ({ lineHeight: v })),
@@ -704,6 +742,9 @@ function buildToolbar() {
   parts.push(btn('underline', 'underline', `Underline (${M}U)`, () => COMMANDS.underline()));
   parts.push(btn('strike', 'strike', `Strikethrough (${M}⇧X)`, () => COMMANDS.strike()));
 
+  parts.push(btn('superscript', 'superscript', `Superscript (${M}.)`, () => COMMANDS.superscript()));
+  parts.push(btn('subscript', 'subscript', `Subscript (${M},)`, () => COMMANDS.subscript()));
+
   const colorBtn = btn('color', 'textColor', 'Text color', () => openPalette(colorBtn, 'color'), 'color-btn');
   colorBtn.insertAdjacentHTML('beforeend', '<span class="swatch" id="colorSwatch"></span>');
   parts.push(colorBtn);
@@ -763,6 +804,8 @@ function refreshToolbar() {
     set('italic', editor.isActive('italic'));
     set('underline', editor.isActive('underline'));
     set('strike', editor.isActive('strike'));
+    set('superscript', editor.isActive('superscript'));
+    set('subscript', editor.isActive('subscript'));
     set('link', editor.isActive('link'));
     set('bulletList', editor.isActive('bulletList'));
     set('orderedList', editor.isActive('orderedList'));
