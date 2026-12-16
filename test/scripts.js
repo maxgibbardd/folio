@@ -72,6 +72,23 @@ fs.rmSync(UD, { recursive: true, force: true });
   await win.setViewportSize({ width: 1180, height: 800 });
   await settle();
   check('toolbar fits the default window', await win.evaluate(() => { const t = document.getElementById('toolbar'); return t.scrollWidth <= t.clientWidth; }), true);
+
+  // Light / dark shortcut.
+  await app.evaluate(({ nativeTheme }) => { nativeTheme.themeSource = 'light'; });
+  await win.waitForTimeout(200);
+  const theme = () => win.evaluate(() => document.documentElement.dataset.theme);
+  const radio = () => app.evaluate(({ Menu }) => Menu.getApplicationMenu().items.find((i) => i.label === 'View').submenu.items.find((i) => i.label === 'Appearance').submenu.items.find((i) => i.checked)?.label);
+  for (const want of ['dark', 'light']) {
+    await app.evaluate(({ BrowserWindow }) => {
+      const wc = BrowserWindow.getAllWindows()[0].webContents;
+      wc.focus();
+      const key = { keyCode: 'D', modifiers: [process.platform === 'darwin' ? 'cmd' : 'ctrl', 'shift'] };
+      wc.sendInputEvent({ type: 'keyDown', ...key });
+      wc.sendInputEvent({ type: 'keyUp', ...key });
+    });
+    await win.waitForTimeout(400);
+    check(`shortcut switches to ${want}`, [await theme(), (await radio())?.toLowerCase()], [want, want]);
+  }
   check('no page errors', errors, []);
   console.log(`\n${total} checks, ${fails} failed`);
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().forEach((w) => w.destroy()));

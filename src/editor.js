@@ -1094,7 +1094,7 @@ function openShortcuts() {
     ['File'], ['New document', `${M}N`], ['Open', `${M}O`], ['Save', `${M}S`], ['Save as', `${M}${S}S`], ['Print', `${M}P`],
     ['Editing'], ['Undo / Redo', `${M}Z / ${settings.platform === 'darwin' ? `${M}${S}Z` : 'Ctrl+Y'}`], ['Find', `${M}F`], ['Find and replace', settings.platform === 'darwin' ? `${M}${S}H` : 'Ctrl+H'], ['Paste without formatting', `${M}${S}V`], ['Insert link', `${M}K`], ['Page break', `${M}Enter`], ['Today’s date', `${M}${S};`],
     ['Formatting'], ['Bold / Italic / Underline', `${M}B / ${M}I / ${M}U`], ['Strikethrough', `${M}${S}X`], ['Superscript / Subscript', `${M}. / ${M},`], ['Normal text', `${M}${A}0`], ['Heading 1–4', `${M}${A}1–4`], ['Bigger / smaller text', `${M}${S}. / ${M}${S},`], ['Align left / center / right / justify', `${M}${S}L / E / R / J`], ['Numbered / bulleted list', `${M}${S}7 / ${M}${S}8`], ['Checklist', `${M}${S}9`], ['Indent / outdent', `${M}] / ${M}[  (or Tab)`], ['Clear formatting', `${M}\\`],
-    ['View'], ['Focus mode', `${M}${S}F`], ['Outline', `${M}${A}A`], ['Zoom in / out / reset', `${M}+ / ${M}− / ${M}0`],
+    ['View'], ['Focus mode', `${M}${S}F`], ['Outline', `${M}${A}A`], ['Light / dark', `${M}${S}D`], ['Zoom in / out / reset', `${M}+ / ${M}− / ${M}0`],
     ['Markdown-style shortcuts'], ['# , ## , ### then space', 'Headings'], ['- or * then space', 'Bulleted list'], ['1. then space', 'Numbered list'], ['[ ] then space', 'Checklist'], ['> then space', 'Quote'], ['--- ', 'Horizontal line'],
   ];
   openModal(`<h2>Keyboard shortcuts</h2><div class="shortcuts">${rows.map((r) => (r.length === 1 ? `<h3>${esc(r[0])}</h3>` : `<span>${esc(r[0])}</span><span class="k">${esc(r[1])}</span>`)).join('')}</div>

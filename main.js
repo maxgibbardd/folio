@@ -516,12 +516,13 @@ ipcMain.on('app:open-external', (_e, url) => {
   if (/^(https?:|mailto:)/i.test(url)) shell.openExternal(url);
 });
 
-ipcMain.on('app:set-theme', (_e, theme) => {
+function setTheme(theme) {
   settings.theme = theme; saveSettings();
   nativeTheme.themeSource = theme;
   for (const w of BrowserWindow.getAllWindows()) w.webContents.send('app:theme', theme);
   buildMenu();
-});
+}
+ipcMain.on('app:set-theme', (_e, theme) => setTheme(theme));
 
 ipcMain.on('app:focus-mode', (e, on) => {
   const win = BrowserWindow.fromWebContents(e.sender);
@@ -624,14 +625,15 @@ function buildMenu() {
         { type: 'separator' },
         {
           label: 'Appearance',
-          submenu: ['system', 'light', 'dark'].map((t) => ({
-            label: { system: 'Match System', light: 'Light', dark: 'Dark' }[t],
-            type: 'radio', checked: settings.theme === t,
-            click: () => {
-              settings.theme = t; saveSettings(); nativeTheme.themeSource = t;
-              for (const w of BrowserWindow.getAllWindows()) w.webContents.send('app:theme', t);
-            },
-          })),
+          submenu: [
+            ...['system', 'light', 'dark'].map((t) => ({
+              label: { system: 'Match System', light: 'Light', dark: 'Dark' }[t],
+              type: 'radio', checked: settings.theme === t,
+              click: () => setTheme(t),
+            })),
+            { type: 'separator' },
+            { label: 'Switch Light / Dark', accelerator: 'CmdOrCtrl+Shift+D', click: () => setTheme(nativeTheme.shouldUseDarkColors ? 'light' : 'dark') },
+          ],
         },
         { type: 'separator' },
         { label: 'Zoom In', accelerator: 'CmdOrCtrl+=', click: focusedCmd('zoomIn') },
