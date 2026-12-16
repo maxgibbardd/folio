@@ -82,7 +82,7 @@ const SAMPLES = [
   await set('<p>a<span data-equation="x"></span></p>'); await press('Backspace'); await press('Backspace'); check('Backspace deletes it', (await read()).includes('«'), false);
   await set('<p><span data-equation="x"></span></p>'); await press('ArrowLeft', 'Enter'); check('arrow to it, Enter opens it', await box(), 'x'); await press('Escape');
   await set(); await press(OPEN); await type('\\frac{1}{'); await press('Delete', 'Enter'); check('unfinished stays open', [await panelOpen(), await read()], [true, '']);
-  await set(); await press(OPEN); await type('\\frac{a}'); check('shows what is still missing', await win.evaluate(() => [document.querySelector('.eq-hint').textContent, document.querySelector('.eq-preview').textContent.includes('□')]), ['Keep going: fill in the empty box with { }', true]);
+  await press('Escape'); await set(); await press(OPEN); await type('\\frac{a}'); check('shows what is still missing', await win.evaluate(() => [document.querySelector('.eq-hint').textContent, document.querySelector('.eq-preview').textContent.includes('□')]), ['Keep going: fill in the empty box with { }', true]);
   await press('Control+a'); await type('\\frac{1}{'); await press('Delete');
   await win.mouse.click(590, 700); await settle(); check('unfinished is kept as text to fix', [await read(), await win.evaluate(() => document.querySelector('.ProseMirror .equation').className.includes('broken'))], ['«\\frac{1}{»', true]);
   await set('<pre><code>x</code></pre>'); await win.evaluate(() => window.__folio.editor.commands.focus('start')); await press(OPEN); check('not inside code', await panelOpen(), false);
