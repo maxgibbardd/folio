@@ -12,7 +12,7 @@ import { TaskList, TaskItem } from '@tiptap/extension-list';
 import Subscript from '@tiptap/extension-subscript';
 import Superscript from '@tiptap/extension-superscript';
 import { CharacterCount, Placeholder } from '@tiptap/extensions';
-import { Plugin, PluginKey, EditorState, TextSelection, Selection, NodeSelection } from '@tiptap/pm/state';
+import { Plugin, PluginKey, EditorState, TextSelection, Selection, NodeSelection, AllSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import TurndownService from 'turndown';
 import { gfm } from 'turndown-plugin-gfm';
@@ -180,6 +180,92 @@ const TabKey = Extension.create({
   },
 });
 
+// Keep the typing format on blank lines. Fonts and sizes live on characters, so a line with no
+// text only has ProseMirror's "stored marks", and those are dropped by nearly every edit (starting
+// or removing a bullet, changing the style, inserting a table). Without this, typing on a
+// blank line falls back to the default font.
+const TypingFormat = Extension.create({
+  name: 'typingFormat',
+  addProseMirrorPlugins() {
+    const { splittableMarks } = this.editor.extensionManager;
+    return [
+      new Plugin({
+        key: new PluginKey('typingFormat'),
+        appendTransaction(trs, oldState, newState) {
+          if (newState.storedMarks) return null; // already set, e.g. by the toolbar or Enter
+          const sel = newState.selection;
+          const block = sel.$from.parent;
+          if (!sel.empty || !block.isTextblock || block.content.size || block.type.spec.code) return null;
+          // After an edit, carry on with the format that was active. If the cursor just moved here,
+          // take the font of the text above (or below, at the top of the document).
+          const edited = trs.some((tr) => tr.docChanged) || sel.eq(oldState.selection);
+          let marks = edited ? typingMarks(oldState) : null;
+          if (marks) marks = marks.filter((m) => splittableMarks.includes(m.type.name));
+          else {
+            const fontFamily = nearbyFont(newState.doc, sel.from);
+            if (!fontFamily) return null;
+            marks = [newState.schema.marks.textStyle.create({ fontFamily })];
+          }
+          // Switching to a heading uses that heading's size.
+          const was = oldState.selection.$from.parent;
+          const restyled = was.type !== block.type || was.attrs.level !== block.attrs.level || was.attrs.blockStyle !== block.attrs.blockStyle;
+          if (block.type.name === 'heading' && restyled) marks = marks.map(withoutFontSize).filter(Boolean);
+          return newState.tr.setStoredMarks(marks);
+        },
+        props: {
+          // Typing over a select-all: stored marks only work with a plain cursor, so insert the text with its format.
+          handleTextInput({ state, dispatch }, _from, _to, text) {
+            if (!(state.selection instanceof AllSelection)) return false;
+            const marks = (firstTextMarks(state.doc) || []).filter((m) => splittableMarks.includes(m.type.name));
+            dispatch(state.tr.replaceSelectionWith(state.schema.text(text, marks), false).scrollIntoView());
+            return true;
+          },
+        },
+      }),
+    ];
+  },
+});
+
+// The format the next typed character would get, or null if the state doesn't say.
+function typingMarks({ storedMarks, selection, doc }) {
+  if (storedMarks) return storedMarks;
+  if (selection instanceof AllSelection) return firstTextMarks(doc);
+  const { $from } = selection;
+  return $from.parent.isTextblock && !$from.parent.type.spec.code && $from.parent.content.size ? $from.marks() : null;
+}
+
+function firstTextMarks(root) {
+  let marks = null;
+  root.descendants((node) => {
+    if (marks || node.type.spec.code) return false;
+    if (node.isText) marks = node.marks;
+    return true;
+  });
+  return marks;
+}
+
+// Font of the closest text before pos, or after it if there is none. Code is skipped: it has its own font.
+function nearbyFont(root, pos) {
+  let before = null;
+  let after = null;
+  root.descendants((node, at) => {
+    if (after || node.type.spec.code || (before && at > pos)) return false;
+    if (node.isText && !node.marks.some((m) => m.type.name === 'code')) {
+      if (at < pos) before = node;
+      else after = node;
+    }
+    return true;
+  });
+  const style = (before || after)?.marks.find((m) => m.type.name === 'textStyle');
+  return style ? style.attrs.fontFamily : null;
+}
+
+function withoutFontSize(mark) {
+  if (mark.type.name !== 'textStyle' || !mark.attrs.fontSize) return mark;
+  const attrs = { ...mark.attrs, fontSize: null };
+  return Object.values(attrs).some(Boolean) ? mark.type.create(attrs) : null;
+}
+
 // Find & replace with highlighted matches.
 const findKey = new PluginKey('findReplace');
 const find = { term: '', caseSensitive: false, results: [], index: 0 };
@@ -282,6 +368,7 @@ const editor = new Editor({
     BlockAttributes,
     PageBreak,
     TabKey,
+    TypingFormat,
     FindReplace,
   ],
   content: '<p></p>',
@@ -458,6 +545,9 @@ function insertDate() {
 function clearFormatting() {
   editor.chain().focus().unsetAllMarks().run();
   updateBlocks(() => ({ lineHeight: null }));
+  // On a blank line the format to clear is the one waiting for the next character.
+  const { empty, $from } = editor.state.selection;
+  if (empty && !$from.parent.content.size) editor.view.dispatch(editor.state.tr.setStoredMarks([]));
 }
 
 const COMMANDS = {
