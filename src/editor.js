@@ -17,6 +17,7 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import TurndownService from 'turndown';
 import { gfm } from 'turndown-plugin-gfm';
 import { marked } from 'marked';
+import { Equation, setEquation, equationPanel, equationsForHtml, equationsForWord, equationsForMarkdown, markedEquations, escapeDollars } from './equations.js';
 
 const api = window.folio;
 const $ = (id) => document.getElementById(id);
@@ -39,6 +40,7 @@ const ICONS = {
   link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
   table: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+  equation: '<path d="M18 7V4H6l7 8-7 8h12v-3"/>',
   alignLeft: '<path d="M21 6H3M15 12H3M17 18H3"/>',
   alignCenter: '<path d="M21 6H3M17 12H7M19 18H5"/>',
   alignRight: '<path d="M21 6H3M21 12H9M21 18H7"/>',
@@ -394,6 +396,7 @@ const editor = new Editor({
     Subscript.extend({ addKeyboardShortcuts() { return { 'Mod-,': () => toggleScript('subscript') }; } }),
     Superscript.extend({ addKeyboardShortcuts() { return { 'Mod-.': () => toggleScript('superscript') }; } }),
     ScriptCaret,
+    Equation.configure({ onEdit: (pos) => openEquation(pos) }),
     CharacterCount,
     Placeholder.configure({ placeholder: 'Start writing…' }),
     BlockAttributes,
@@ -568,6 +571,49 @@ function insertPageBreak() {
   return true;
 }
 
+// Type a new equation at the cursor, or change the one at pos.
+let equationBox = null;
+function openEquation(pos = null) {
+  closePopover();
+  const { view } = editor;
+  const picked = view.state.selection;
+  if (pos === null && picked instanceof NodeSelection && picked.node.type.name === 'equation') pos = picked.from;
+  // An equation can take the place of a few selected words, but never of paragraphs, images or table cells.
+  if (pos === null && !picked.empty && !(picked instanceof TextSelection && picked.$from.sameParent(picked.$to))) {
+    const end = picked instanceof AllSelection ? Selection.atEnd(view.state.doc) : Selection.near(picked.$to, -1);
+    view.dispatch(view.state.tr.setSelection(end instanceof TextSelection ? end : TextSelection.near(picked.$to)));
+  }
+  const { state } = view;
+  const { selection } = state;
+  const node = pos === null ? null : state.doc.nodeAt(pos);
+  if (!node && selection.$from.parent.type.spec.code) { toast('Equations can\u2019t go inside a code block.'); return; }
+  if (node) view.dispatch(state.tr.setSelection(NodeSelection.create(state.doc, pos)));
+  const el = node && view.nodeDOM(pos);
+  const start = view.coordsAtPos(selection.from);
+  // The panel sits under the equation, or under the cursor for a new one.
+  const anchor = { getBoundingClientRect: () => (el && el.isConnected ? el.getBoundingClientRect() : start), contains: () => false };
+  const selected = !node ? state.doc.textBetween(selection.from, selection.to) : '';
+  let finished = false;
+  const finish = (latex) => {
+    if (finished) return;
+    finished = true;
+    equationBox = null;
+    closePopover();
+    if (latex !== null) setEquation(editor, latex, pos);
+  };
+  const box = equationPanel({
+    latex: node ? node.attrs.latex : selected.trim(),
+    editing: !!node,
+    onDone: (latex) => { finish(latex); editor.commands.focus(); },
+    onCancel: () => { finish(null); editor.commands.focus(); },
+    onResize: () => { if (popoverAnchor === anchor) placePopover(anchor); },
+  });
+  // Clicking away keeps what was typed.
+  openPopover(anchor, box.el, () => { if (box.value() || node) finish(box.value()); else finish(null); });
+  equationBox = box;
+  box.focus();
+}
+
 function insertDate() {
   const s = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
   editor.chain().focus().insertContent(s).run();
@@ -616,6 +662,7 @@ const COMMANDS = {
   blockquote: () => editor.chain().focus().toggleBlockquote().run(),
   codeBlock: () => editor.chain().focus().toggleCodeBlock().run(),
   date: insertDate,
+  equation: () => openEquation(),
   addRowBefore: () => editor.chain().focus().addRowBefore().run(),
   addRowAfter: () => editor.chain().focus().addRowAfter().run(),
   addColumnBefore: () => editor.chain().focus().addColumnBefore().run(),
@@ -641,8 +688,15 @@ const COMMANDS = {
   about: () => openAbout(),
 };
 
+const EQUATION_IGNORES = ['superscript', 'subscript', 'equation', 'bold', 'italic', 'underline', 'strike'];
 function runCommand(name, arg, extra) {
   const active = document.activeElement;
+  if (equationBox && active === equationBox.input && !['undo', 'redo'].includes(name)) {
+    if (name === 'superscript') equationBox.insert('^{\u25A1}');
+    else if (name === 'subscript') equationBox.insert('_{\u25A1}');
+    if (EQUATION_IGNORES.includes(name)) return;
+    closePopover(); // saving, printing and the rest should include the equation
+  }
   const inField = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT');
   if (inField && (name === 'undo' || name === 'redo')) {
     // On macOS the menu swallows the keystroke, so undo in the text field ourselves.
@@ -755,6 +809,7 @@ function buildToolbar() {
 
   parts.push(btn('link', 'link', `Insert link (${M}K)`, () => openLinkDialog()));
   parts.push(btn('image', 'image', 'Insert image', () => insertImage()));
+  parts.push(btn('equation', 'equation', `Insert equation (${M}${settings.platform === 'darwin' ? '⇧' : 'Shift+'}M)`, () => openEquation()));
   const tableBtn = btn('table', 'table', 'Insert table', () => openTablePicker(tableBtn));
   parts.push(tableBtn);
   parts.push(sep());
@@ -870,8 +925,11 @@ function placePopover(anchor) {
   popover.style.top = `${top}px`;
 }
 
-function openPopover(anchor, content) {
+let popoverClosed = null;
+function openPopover(anchor, content, onClose = null) {
   if (popoverAnchor === anchor && !popover.hidden) { closePopover(); return false; }
+  closePopover();
+  popoverClosed = onClose;
   popover.replaceChildren(content);
   popoverAnchor = anchor;
   placePopover(anchor);
@@ -880,6 +938,9 @@ function openPopover(anchor, content) {
 function closePopover() {
   popover.hidden = true;
   popoverAnchor = null;
+  const onClose = popoverClosed;
+  popoverClosed = null;
+  if (onClose) onClose();
 }
 
 function openMenu(anchor, items, opts = {}) {
@@ -1092,10 +1153,10 @@ function openShortcuts() {
   const A = settings.platform === 'darwin' ? '⌥' : 'Alt+';
   const rows = [
     ['File'], ['New document', `${M}N`], ['Open', `${M}O`], ['Save', `${M}S`], ['Save as', `${M}${S}S`], ['Print', `${M}P`],
-    ['Editing'], ['Undo / Redo', `${M}Z / ${settings.platform === 'darwin' ? `${M}${S}Z` : 'Ctrl+Y'}`], ['Find', `${M}F`], ['Find and replace', settings.platform === 'darwin' ? `${M}${S}H` : 'Ctrl+H'], ['Paste without formatting', `${M}${S}V`], ['Insert link', `${M}K`], ['Page break', `${M}Enter`], ['Today’s date', `${M}${S};`],
+    ['Editing'], ['Undo / Redo', `${M}Z / ${settings.platform === 'darwin' ? `${M}${S}Z` : 'Ctrl+Y'}`], ['Find', `${M}F`], ['Find and replace', settings.platform === 'darwin' ? `${M}${S}H` : 'Ctrl+H'], ['Paste without formatting', `${M}${S}V`], ['Insert link', `${M}K`], ['Page break', `${M}Enter`], ['Equation', `${M}${S}M`], ['Today’s date', `${M}${S};`],
     ['Formatting'], ['Bold / Italic / Underline', `${M}B / ${M}I / ${M}U`], ['Strikethrough', `${M}${S}X`], ['Superscript / Subscript', `${M}. / ${M},`], ['Normal text', `${M}${A}0`], ['Heading 1–4', `${M}${A}1–4`], ['Bigger / smaller text', `${M}${S}. / ${M}${S},`], ['Align left / center / right / justify', `${M}${S}L / E / R / J`], ['Numbered / bulleted list', `${M}${S}7 / ${M}${S}8`], ['Checklist', `${M}${S}9`], ['Indent / outdent', `${M}] / ${M}[  (or Tab)`], ['Clear formatting', `${M}\\`],
     ['View'], ['Focus mode', `${M}${S}F`], ['Outline', `${M}${A}A`], ['Light / dark', `${M}${S}D`], ['Zoom in / out / reset', `${M}+ / ${M}− / ${M}0`],
-    ['Markdown-style shortcuts'], ['# , ## , ### then space', 'Headings'], ['- or * then space', 'Bulleted list'], ['1. then space', 'Numbered list'], ['[ ] then space', 'Checklist'], ['> then space', 'Quote'], ['--- ', 'Horizontal line'],
+    ['Markdown-style shortcuts'], ['# , ## , ### then space', 'Headings'], ['- or * then space', 'Bulleted list'], ['1. then space', 'Numbered list'], ['[ ] then space', 'Checklist'], ['> then space', 'Quote'], ['--- ', 'Horizontal line'], ['$$x^2$$', 'Equation'],
   ];
   openModal(`<h2>Keyboard shortcuts</h2><div class="shortcuts">${rows.map((r) => (r.length === 1 ? `<h3>${esc(r[0])}</h3>` : `<span>${esc(r[0])}</span><span class="k">${esc(r[1])}</span>`)).join('')}</div>
     <div class="actions"><button class="btn primary" id="scOk">Done</button></div>`, (m) => {
@@ -1348,6 +1409,9 @@ function applyPageStyle() {
 // =====================================================================
 const turndown = new TurndownService({ headingStyle: 'atx', codeBlockStyle: 'fenced', bulletListMarker: '-', emDelimiter: '*', hr: '---' });
 turndown.use(gfm);
+const escapeMarkdown = turndown.escape.bind(turndown);
+turndown.escape = (text) => escapeDollars(escapeMarkdown(text));
+marked.use(markedEquations);
 turndown.addRule('listItemTight', {
   filter: 'li',
   replacement: (content, node, options) => {
@@ -1379,7 +1443,8 @@ turndown.addRule('taskCheckbox', { filter: (n) => n.nodeName === 'INPUT' && n.ty
 turndown.addRule('taskLabel', { filter: (n) => n.nodeName === 'LABEL' && n.parentNode && n.parentNode.getAttribute && n.parentNode.getAttribute('data-type') === 'taskItem', replacement: () => '' });
 
 function htmlToMarkdown(html) {
-  const d = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
+  const equations = equationsForMarkdown(html);
+  const d = new DOMParser().parseFromString(`<body>${equations.html}</body>`, 'text/html');
   // GFM tables need plain cells: drop editor column sizing and unwrap cell paragraphs.
   d.querySelectorAll('colgroup').forEach((c) => c.remove());
   d.querySelectorAll('td, th').forEach((cell) => {
@@ -1388,7 +1453,7 @@ function htmlToMarkdown(html) {
   });
   d.querySelectorAll('div[data-page-break]').forEach((el) => { const p = d.createElement('p'); p.textContent = 'FOLIOPAGEBREAKTOKEN'; el.replaceWith(p); });
   const md = turndown.turndown(d.body.innerHTML).replace(/^FOLIOPAGEBREAKTOKEN$/gm, '<div style="page-break-after: always"></div>');
-  return `${md.replace(/\n{3,}/g, '\n\n').trim()}\n`;
+  return `${equations.restore(md.replace(/\n{3,}/g, '\n\n').trim())}\n`;
 }
 
 function markdownToHtml(md) {
@@ -1584,11 +1649,13 @@ function htmlForDocx(html) {
 
 // Only build the conversions the target format needs ('all' when the format isn't known yet).
 function buildPayload(target = 'all') {
-  const html = editor.getHTML();
+  const html = equationsForHtml(editor.getHTML());
   const need = (f) => target === 'all' || target === f;
+  const word = need('docx') ? equationsForWord(html) : null;
   return {
     html,
-    docxHtml: need('docx') ? htmlForDocx(html) : null,
+    docxHtml: word && htmlForDocx(word.html),
+    equations: word && word.equations,
     text: need('txt') ? `${editor.getText({ blockSeparator: '\n' })}\n` : null,
     markdown: need('md') ? htmlToMarkdown(html) : null,
     meta,

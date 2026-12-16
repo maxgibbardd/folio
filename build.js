@@ -14,7 +14,7 @@ esbuild.buildSync({
   target: ['chrome120'],
   minify: true,
   sourcemap: false,
-  loader: { '.woff2': 'file', '.woff': 'file' },
+  loader: { '.woff2': 'file', '.woff': 'empty', '.ttf': 'empty' }, // every font has a .woff2
   assetNames: 'fonts/[name]-[hash]',
   legalComments: 'none',
 });

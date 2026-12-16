@@ -5,6 +5,7 @@
 @import '@fontsource-variable/source-serif-4';
 @import '@fontsource-variable/source-serif-4/wght-italic.css';
 @import '@fontsource-variable/jetbrains-mono';
+@import 'katex/dist/katex.css';
 
 :root {
   --bg: #efeee9;
@@ -140,9 +141,9 @@ body:not(.platform-darwin) #toolbarWrap { padding-top: 8px; }
 /* Tighten up so every button fits at the default window size. */
 @media (max-width: 1290px) {
   #toolbar { gap: 1px; }
-  .tb-sep { margin: 0 2px; }
-  #styleBtn { width: 108px; }
-  #fontBtn { width: 118px; }
+  .tb-sep { margin: 0 1px; }
+  #styleBtn { width: 104px; }
+  #fontBtn { width: 110px; }
 }
 
 .size-ctl { display: inline-flex; align-items: center; flex: none; }
@@ -304,6 +305,32 @@ button:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); out
 .grid-picker div.on { background: var(--accent-soft); border-color: var(--accent); }
 .grid-label { text-align: center; color: var(--muted); font-size: 12px; padding: 4px 0 2px; }
 
+/* ---------- equation panel */
+.eq-panel { width: 428px; max-width: calc(100vw - 30px); padding: 6px; }
+.eq-preview { min-height: 64px; display: flex; align-items: center; justify-content: safe center; overflow: auto; padding: 8px; font-size: 18px; color: var(--ink); }
+.eq-preview.stale { opacity: .4; }
+.eq-input {
+  display: block; width: 100%; padding: 7px 10px; resize: none;
+  border: 1px solid var(--line); border-radius: 7px; outline: none;
+  background: transparent; color: var(--ink);
+  font: 13px/1.5 'JetBrains Mono Variable', ui-monospace, Menlo, Consolas, monospace;
+}
+.eq-input:focus { border-color: var(--accent); }
+.eq-input::placeholder { color: var(--muted); }
+.eq-row { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1px; margin-top: 6px; }
+.eq-row + .eq-row { border-top: 1px solid var(--line); padding-top: 6px; }
+.eq-row button {
+  height: 30px; padding: 0; border: 0; border-radius: 6px; background: transparent;
+  color: var(--ink-soft); cursor: default; overflow: hidden; font-size: 13px;
+  display: flex; align-items: center; justify-content: center;
+}
+.eq-row button:hover { background: var(--hover); }
+.eq-row button:active { background: var(--press); }
+.eq-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.eq-hint { flex: 1; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.eq-hint.bad { color: #c53b2b; }
+:root[data-theme=dark] .eq-hint.bad { color: #ff9a8c; }
+
 /* ---------- modal */
 #modalBackdrop {
   position: fixed; inset: 0; z-index: 100;
@@ -375,6 +402,11 @@ button:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); out
 .ProseMirror h2 { font-size: 16pt; font-weight: 600; margin: 18pt 0 6pt; }
 .ProseMirror h3 { font-size: 14pt; font-weight: 600; margin: 16pt 0 4pt; color: var(--ink-soft); }
 .ProseMirror h4 { font-size: 12pt; font-weight: 650; margin: 14pt 0 4pt; color: var(--ink-soft); }
+.ProseMirror .katex { font-size: 1.12em; }
+.ProseMirror .equation { display: inline-block; max-width: 100%; cursor: pointer; border-radius: 3px; white-space: normal; }
+.ProseMirror .equation:hover { background: var(--hover); }
+.ProseMirror .equation.ProseMirror-selectednode { background: var(--selection); }
+.ProseMirror .equation.broken { color: #c53b2b; font-family: 'JetBrains Mono Variable', ui-monospace, Menlo, Consolas, monospace; font-size: .88em; }
 .ProseMirror sup, .ProseMirror sub { line-height: 0; } /* keep line spacing even */
 .ProseMirror a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; cursor: text; }
 .ProseMirror blockquote { margin: 8pt 0 8pt 0; padding: 2pt 0 2pt 14pt; border-left: 3px solid var(--line); color: var(--ink-soft); }
@@ -489,4 +521,8 @@ button:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); out
   .ProseMirror [data-resize-handle] { display: none; }
   .ProseMirror h1, .ProseMirror h2, .ProseMirror h3, .ProseMirror h4 { break-after: avoid; }
   .ProseMirror tr, .ProseMirror img { break-inside: avoid; }
+  .ProseMirror .equation { break-inside: avoid; padding-top: .15em; } /* tall symbols poke out a little: keep that off the page before */
+  .ProseMirror { caret-color: transparent !important; }
+  .script-caret { display: none !important; }
+  .ProseMirror .equation { background: none !important; }
 }

@@ -216,11 +216,13 @@ async function readDocument(filePath) {
   const format = formatFromPath(filePath);
   if (format === 'docx') {
     const mammoth = require('mammoth');
+    const { takeEquations } = require('./docx-math');
+    const { buffer, restore } = await takeEquations(fs.readFileSync(filePath));
     const result = await mammoth.convertToHtml(
-      { path: filePath },
+      { buffer },
       { styleMap: ['u => u', 'strike => s', "br[type='page'] => hr.page-break", "p[style-name='Title'] => h1:fresh", "p[style-name='Subtitle'] => h2:fresh"] },
     );
-    const html = result.value.replace(/<p>\s*<hr class="page-break"\s*\/?>\s*<\/p>/g, '<div data-page-break=""></div>');
+    const html = restore(result.value).replace(/<p>\s*<hr class="page-break"\s*\/?>\s*<\/p>/g, '<div data-page-break=""></div>');
     return { kind: 'html', content: html, format };
   }
   const text = fs.readFileSync(filePath, 'utf8');
@@ -350,7 +352,8 @@ async function buildDocx(payload, title) {
     footer: !!page.pageNumbers,
     pageNumber: !!page.pageNumbers,
   });
-  return Buffer.from(buf);
+  const equations = payload.equations || [];
+  return equations.length ? require('./docx-math').addEquations(buf, equations) : Buffer.from(buf);
 }
 
 async function writeDocument(filePath, payload) {
@@ -657,6 +660,7 @@ function buildMenu() {
         { label: 'Quote', click: focusedCmd('blockquote') },
         { label: 'Code Block', click: focusedCmd('codeBlock') },
         { type: 'separator' },
+        { label: 'Equation…', accelerator: 'CmdOrCtrl+Shift+M', click: focusedCmd('equation') },
         { label: 'Today’s Date', accelerator: 'CmdOrCtrl+Shift+;', click: focusedCmd('date') },
       ],
     },

@@ -9,13 +9,14 @@ A quiet, offline document editor. Folio is a real desktop app (no browser, no lo
 - **Writing and formatting:** paragraph styles (Normal, Title, Heading 1–4), fonts, font sizes, bold, italic, underline, strikethrough, superscript, subscript, text color, highlight color, alignment, line spacing, indent and outdent, clear formatting
 - **Structure:** bulleted, numbered and nested lists, checklists, block quotes, code blocks, horizontal lines, page breaks
 - **Inserts:** links (Ctrl/Cmd+click to open), images (insert, paste, or drag in; drag the corners to resize), tables (grid picker, add and remove rows and columns, merge and split cells, header row, resizable columns), today's date
+- **Equations:** type them (`x^{2^n}`) or click the pieces together, with a live preview. Click one to change it. They stay editable in Word files
 - **Find and replace** with match case, plus a word count that also counts your selection
 - **Document outline** sidebar built from your headings
 - **Focus mode** hides everything but the page (Esc to exit), with light and dark appearance
 - **Page setup:** Letter, A4 or Legal, portrait or landscape, margin presets, optional page numbers
 - **Files:** opens `.folio`, `.docx`, `.md`, `.txt`, `.html`; saves to any of those; exports PDF, Word, Markdown, HTML and plain text; prints
 - **Safety nets:** autosave (File > Autosave), crash recovery for unsaved work, a prompt before closing with unsaved changes, and a one-time warning before overwriting a Word file
-- Markdown-style shortcuts while typing: `#` headings, `-` bullets, `1.` numbers, `[ ]` checklists, `>` quotes, `---` lines
+- Markdown-style shortcuts while typing: `#` headings, `-` bullets, `1.` numbers, `[ ]` checklists, `>` quotes, `---` lines, `$$x^2$$` equations
 
 Press Ctrl+/ (Cmd+/ on Mac) inside the app for every keyboard shortcut.
 

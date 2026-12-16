@@ -37,6 +37,7 @@
     "@tiptap/extension-underline": "^3.35.1",
     "@tiptap/pm": "^3.35.1",
     "@tiptap/starter-kit": "^3.35.1",
+    "katex": "^0.19.1",
     "marked": "^18.4.0",
     "turndown": "^7.2.5",
     "turndown-plugin-gfm": "^1.0.2",
@@ -49,6 +50,8 @@
   },
   "dependencies": {
     "@turbodocx/html-to-docx": "^1.24.0",
+    "@xmldom/xmldom": "^0.8.15",
+    "jszip": "^3.10.2",
     "mammoth": "^1.13.0"
   },
   "productName": "Folio"
